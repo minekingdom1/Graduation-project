@@ -1,27 +1,74 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <title>Random Restaurant Selector</title>
+    <meta charset="UTF-8">
+    <title>Restaurant Roulette</title>
     <link rel="stylesheet" href="RRSstyle.css">
+    <script src="https://unpkg.com/leaflet@1.9.5/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.5/dist/leaflet.css"/>
   </head>
   <body>
 
-        <h1>Restaurant Roulette</h1>
+    <!-- Navbar -->
+    <nav class="navbar">
+      <div class="logo">🍔☕🍴 <span>Restaurant Roulette</span></div>
+      <div class="search-container">
+        <input type="text" id="search" placeholder="Search restaurant name...">
+      </div>
+      <ul>
+        <li><a href="home.html">Home</a></li>
+        <li><a href="navigation.html">Navigation</a></li>
+         <li><a href="nearby.html">Nearby</a></li>
+      </ul>
+    </nav>
 
-    <div class = "center">
-        <button id="pick-button">Pick a Random Store</button>
-    </div>
 
-    <p id="store-result">Loading restaurants...</p>
-    <p id="store-address"></p>
+    <main>
+      <section class="hero">
+        <h1>Feeling hungry?</h1>
+        <p>Let fate choose your next meal 😋</p>
+      </section>
 
-    <label for="range">Select a range:</label>
-    <select range="range" id="range">
-        <option value="1">1 km</option>
-        <option value="3">3 km</option>
-        <option value="5">5 km</option>
-        <option value="10">10 km</option>
-    </select>
+      <section class="controls">
+
+        <div class="input-container">
+          <div class="location-container">
+            <label for="location">Please enter your location 📍</label>
+            <input type="text" id="location" placeholder="Enter your address or coordinates">
+          </div>
+          <label for="range">Search Range</label>
+          <select id="range">
+            <option value="1">🚶 1 km </option>
+            <option value="3">🚗 3 km </option>
+            <option value="5">🚌 5 km </option>
+            <option value="10">🚇 10 km </option>
+          </select>
+
+          <label for="type">Type</label>
+          <select id="type">
+            <option value="restaurant">🍽️ Restaurant</option>
+            <option value="cafe">☕ Cafe</option>
+            <option value="fast_food">🍔 Fast Food</option>
+            <option value="bakery">🥐 Bakery</option>
+            <option value="pub">🍺 Pub/Bar</option>
+            <option value="ice_cream">🍦 Ice Cream</option>
+          </select>
+        </div>
+
+        <button id="pick-button">🎲 Pick a Restaurant!</button>
+
+        <div class="results">
+          <p id="store-result">Select options and click the button to pick a restaurant.</p>
+          <p id="store-address"></p>
+        </div>
+      </section>
+
+      <div id="map"></div>
+    </main>
+
+    <footer>
+      <p>Made with ❤️ | Restaurant Roulette © 2025</p>
+    </footer>
 
     <script src="temporaryName.js"></script>
   </body>

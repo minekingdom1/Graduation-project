@@ -1,17 +1,251 @@
-h1 {
-    text-align: center;
-    border: 5px solid green;
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
-.center {
-    margin: 0;
-    position: absolute;
-    top: 30%;
-    left: 50%;
-    -ms-transform: translate(-50%, -50%);
-    transform: translate(-50%, -50%);
+body {
+  font-family: 'Poppins', sans-serif;
+  background: #e8f7f2; /* mint green pale background */
+  color: #333;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
 }
 
-p {
-    text-align: center;
+/* ===== Navbar ===== */
+.navbar {
+  background-color: #3fc1c9; /* mint turquoise */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 40px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  position: sticky;
+  top: 0;
+  z-index: 10;
 }
+
+.logo {
+  font-weight: 600;
+  font-size: 1.3rem;
+  color: white;
+}
+
+.navbar ul {
+  display: flex;
+  gap: 25px;
+  list-style: none;
+}
+
+.navbar a {
+  text-decoration: none;
+  color: white;
+  font-weight: 500;
+  transition: 0.3s;
+}
+
+.navbar a:hover,
+.navbar a.active {
+  color: #d4fff9;
+}
+
+/* ===== Hero Section ===== */
+.hero {
+  text-align: center;
+  padding: 60px 20px 20px;
+}
+
+.hero h1 {
+  font-size: 3.3rem;
+  color: #3fc1c9;
+  font-weight: 600;
+}
+
+.hero p {
+  color: #555;
+  font-size: 1.1rem;
+}
+
+/* ===== Controls Box ===== */
+.controls {
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+  max-width: 600px;
+  margin: 30px auto;
+  padding: 30px 40px;
+  text-align: center;
+}
+
+.input-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+label {
+  font-weight: 500;
+  color: #444;
+}
+
+input, select {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+}
+
+input:focus, select:focus {
+  border-color: #3fc1c9;
+  outline: none;
+  box-shadow: 0 0 6px rgba(63,193,201,0.3);
+}
+
+/* ===== Button ===== */
+#pick-button {
+  background: linear-gradient(90deg, #3fc1c9, #44d7b6);
+  color: white;
+  border: none;
+  border-radius: 15px;
+  padding: 12px 25px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+
+#pick-button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 15px rgba(63,193,201,0.4);
+}
+
+/* ===== Results ===== */
+.results {
+  margin-top: 20px;
+}
+
+#store-result {
+  font-weight: 500;
+  font-size: 1.1rem;
+}
+
+#store-address {
+  color: #777;
+  font-style: italic;
+}
+
+/* ===== Map ===== */
+#map {
+  height: 400px;
+  width: 90%;
+  max-width: 800px;
+  margin: 20px auto 40px;
+  border-radius: 20px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+}
+
+/* ===== Footer ===== */
+footer {
+  background-color: #fff;
+  padding: 15px 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #777;
+  margin-top: auto;
+}
+
+/* ===== Adjusted Select Width ===== */
+select {
+  font-family: 'Poppins', 'Comic Sans MS', 'Segoe Print', cursive;
+  font-size: 0.9rem; 
+  color: #333;
+  background: #fdf6f0; 
+  border-radius: 15px; 
+  border: 1px solid #ccc;
+  padding: 10px 12px;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+  transition: all 0.3s ease;
+  cursor: pointer;
+  min-width: auto; 
+  width: max-content; 
+  max-width: 220px; 
+}
+
+/* Hover / Focus effect */
+select:hover, select:focus {
+  border-color: #3fc1c9;
+  box-shadow: 0 0 10px rgba(156, 175, 176, 0.3);
+  outline: none;
+}
+
+/* Option style */
+select option {
+  font-family: 'Poppins', 'Comic Sans MS', 'Segoe Print', cursive;
+  padding: 8px 12px; 
+  background: #fcfcfc;
+  color: #3a3c3c;
+}
+
+/* ===== Search Input in Navbar ===== */
+.search-container {
+  flex: 1; 
+  display: flex;
+  justify-content: center;
+}
+
+#search {
+  width: 300px; 
+  padding: 10px 15px;
+  border-radius: 15px;
+  border: 1px solid #f6fafa;
+  font-size: 0.85rem;
+  box-shadow: 0 3px 6px rgba(251, 253, 255, 0);
+  transition: all 0.3s ease;
+}
+#search::placeholder {
+  color: #bab8b8; 
+  opacity: 1; 
+}
+
+
+#search:focus {
+  border-color: #33a8b8;
+  box-shadow: 0 0 10px rgba(12, 12, 12, 0);
+  outline: none;
+}
+
+.location-container {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 20px; 
+}
+
+.location-container input {
+  width: 80%;
+  max-width: 300px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+}
+
+.location-container input:focus {
+  border-color: #3fc1c9;
+  box-shadow: 0 0 6px rgba(63,193,201,0.3);
+  outline: none;
+}
+
+
+
+
+
+
