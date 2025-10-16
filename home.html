@@ -2,17 +2,19 @@
 <html>
   <head>
     <title>Random Restaurant Selector</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      />
     <link rel="stylesheet" href="RRSstyle.css">
   </head>
   <body>
 
-        <h1>Restaurant Roulette</h1>
+    <h1>Restaurant Roulette</h1>
 
-    <div class = "center">
-        <button id="pick-button">Pick a Random Store</button>
-    </div>
+    <button id="pick-button">Pick a Random Store</button>
 
-    <p id="store-result">Loading restaurants...</p>
+    <p id="store-result">Please select a range and then click the button.</p>
     <p id="store-address"></p>
 
     <label for="range">Select a range:</label>
@@ -23,9 +25,34 @@
         <option value="10">10 km</option>
     </select>
 
-    <label for="address-input">Enter your location (Street number Street Name):</label>
+    <br><br>
+
+    <label for="storeType">Store Type:</label>
+    <select range="type-input" id="type-input">
+        <option value="restaurant">Restaurant</option>
+        <option value="fast_food">Fast food</option>
+        <option value="bakery">Bakery</option>
+        <option value="cafe">Cafe</option>
+        <option value="bar">Bar</option>
+        <option value="pub">Pub</option>
+        <option value="ice_cream">Ice cream</option>
+    </select>
+
+    <br><br>
+
+    <button id="use-location">Click to use your location</button>
+
+    <label for="address-input">Enter your location: (Street number, Lane number, Street Name, and City):</label>
     <input type="text" id="address-input" name="userAddress" placeholder="輸入地址（例如：台北市信義區信義路）">
+
+    <br><br>
+
+    <div id="map" style="height: 400px;"></div>
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    ></script>
 
     <script src="temporaryName.js"></script>
   </body>
 </html>
+
