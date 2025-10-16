@@ -2,12 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8">
-    <title>Restaurant Roulette</title>
+    <title>Random Restaurant Selector</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      />
     <link rel="stylesheet" href="RRSstyle.css">
     <script src="https://unpkg.com/leaflet@1.9.5/dist/leaflet.js"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.5/dist/leaflet.css"/>
   </head>
   <body>
+
 
     <!-- Navbar -->
     <nav class="navbar">
@@ -28,13 +33,13 @@
         <h1>Feeling hungry?</h1>
         <p>Let fate choose your next meal 😋</p>
       </section>
-
       <section class="controls">
 
         <div class="input-container">
           <div class="location-container">
-            <label for="location">Please enter your location 📍</label>
-            <input type="text" id="location" placeholder="Enter your address or coordinates">
+            <button id="use-location">Click to use your location</button>
+            <label for="address-input">Enter your location: (Street number, Lane number, Street Name, and City):</label>
+            <input type="text" id="address-input" name="userAddress" placeholder="輸入地址（例如：台北市信義區信義路）">
           </div>
           <label for="range">Search Range</label>
           <select id="range">
@@ -54,22 +59,25 @@
             <option value="ice_cream">🍦 Ice Cream</option>
           </select>
         </div>
-
-        <button id="pick-button">🎲 Pick a Restaurant!</button>
-
-        <div class="results">
-          <p id="store-result">Select options and click the button to pick a restaurant.</p>
-          <p id="store-address"></p>
-        </div>
+            <button id="pick-button">🎲 Pick a Random Store</button>
+            <p id="store-result">Please select a range and then click the button.</p>
+            <p id="store-address"></p>
+        
       </section>
 
       <div id="map"></div>
+      <script
+        src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      ></script>
     </main>
 
     <footer>
       <p>Made with ❤️ | Restaurant Roulette © 2025</p>
     </footer>
 
+    <br><br>
+
     <script src="temporaryName.js"></script>
   </body>
 </html>
+
