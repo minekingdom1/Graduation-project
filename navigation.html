@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Restaurant Navigation</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+  <link rel="stylesheet" href="RRSstyle.css">
+  <script src="https://unpkg.com/leaflet@1.9.5/dist/leaflet.js"></script>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="logo">🍔☕🍴 <span>Restaurant Roulette</span></div>
+    <ul>
+      <li><a href="home.html">Home</a></li>
+      <li><a href="navigation.html" class="active">Navigation</a></li>
+      <li><a href="nearby.html">Nearby</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <section class="hero">
+      <h1>Follow Your Route</h1>
+      <p>Get directions to your chosen restaurant 🗺️</p>
+    </section>
+
+    <section class="controls">
+        <!-- Map -->
+        <div id="map"></div>
+        <div class="map-buttons">
+            <button id="btn-zoom-marker">📍</button>
+            <button id="btn-show-route">🚶</button>
+            <button id="btn-zoom-in">🔍➕</button>
+            <button id="btn-zoom-out">🔍➖</button>
+        </div>
+
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Made with ❤️ | Restaurant Roulette © 2025</p>
+  </footer>
+</body>
+</html>
