@@ -1,95 +1,202 @@
-// Default values for latitude, longitude, and search radius in meters
-const lat = 25.177633;
-const lon = 121.443352;
+// ===================== Config =====================
+const OPENCAGE_API_KEY = "30ff2abd60fb4e1f9769c5d208ce0b8c";
+const CACHE_TTL = 1000 * 60 * 30; // 30 minutes
+const LOCATION_THRESHOLD = 0.001; // ~100 meters
 
-const button = document.getElementById("pick-button");
-const result = document.getElementById("store-result");
-const resultAddress = document.getElementById("store-address");
+// === Utility: Cache ===
+function getCache(key) {
+  const item = localStorage.getItem(key);
+  if (!item) return null;
+  const parsed = JSON.parse(item);
+  if (Date.now() - parsed.timestamp > CACHE_TTL) {
+    localStorage.removeItem(key);
+    return null;
+  }
+  return parsed.data;
+}
 
-// This will hold all the food-related places we fetch from the API
-let foodPlaces = {};
-let lastRadius = null; // cache the last used radius
-let dataLoaded = false; // track if data is ready
+function setCache(key, data) {
+  localStorage.setItem(key, JSON.stringify({ data, timestamp: Date.now() }));
+}
 
-// Wait until the page is fully loaded before attaching event handlers
-document.addEventListener("DOMContentLoaded", () => {
+// === Geocoding (Address → Coordinates) ===
+async function geocodeAddress(address) {
+  const cacheKey = `geocode_${address}`;
+  const cached = getCache(cacheKey);
+  if (cached) return cached;
 
-  // When the button is clicked, pick a random place of the selected type
-  button.addEventListener("click", () => {
-    const rangeSelect = document.getElementById("range");
-    const radius = parseInt(rangeSelect.value) * 1000;
+  const url = `https://api.opencagedata.com/geocode/v1/json?q=${encodeURIComponent(address)}&key=${OPENCAGE_API_KEY}&language=zh-TW&countrycode=tw`;
+  const response = await fetch(url);
+  const data = await response.json();
 
-    // If radius changed OR we have no data yet, fetch again
-    if (radius !== lastRadius || !dataLoaded) {
-      result.textContent = `Loading restaurants within ${radius / 1000} km...`;
-      resultAddress.textContent = ``;
-      lastRadius = radius; // remember this radius
-      dataLoaded = false; // reset flag
+  if (data.results.length > 0) {
+    const coords = data.results[0].geometry;
+    setCache(cacheKey, coords);
+    return coords;
+  } else {
+    return null;
+  }
+}
 
-      const query = `
-        [out:json];
-        (
-            node["amenity"~"restaurant|cafe|fast_food|ice_cream|pub|bar"](around:${radius},${lat},${lon});
-            node["shop"="bakery"](around:${radius},${lat},${lon});
-        );
-        out;
-      `;
+// === Reverse Geocoding (Coordinates → Address) ===
+async function reverseGeocode(lat, lon) {
+  const cacheKey = `reverse_${lat}_${lon}`;
+  const cached = getCache(cacheKey);
+  if (cached) return cached;
 
-      fetch("https://overpass-api.de/api/interpreter", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: query,
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          // Process the results
-          foodPlaces = {};
-          data.elements.forEach((place) => {
-            const tags = place.tags || {};
-            const type = tags.amenity || tags.shop || "unknown";
+  const url = `https://api.opencagedata.com/geocode/v1/json?q=${lat}+${lon}&key=${OPENCAGE_API_KEY}&language=zh-TW&countrycode=tw`;
+  const response = await fetch(url);
+  const data = await response.json();
 
-            const placeInfo = {
-              name: tags.name || "Unnamed",
-              type,
-              lat: place.lat,
-              lon: place.lon,
-              address: `${tags["addr:housenumber"] || ""} ${tags["addr:street"] || ""}`,
-              city: tags["addr:city"] || "",
-            };
+  if (data.results.length > 0) {
+    const comp = data.results[0].components;
+    const road = comp.road || "";
+    const house = comp.house_number || "";
+    const district = comp.suburb || comp.city_district || comp.town || "";
+    const city = comp.city || comp.state || "";
+    const address = `${city}${district ? ", " + district : ""}, ${road}${house}`;
+    setCache(cacheKey, address);
+    return address;
+  } else {
+    return "Unknown location";
+  }
+}
 
-            if (!foodPlaces[type]) foodPlaces[type] = [];
-            foodPlaces[type].push(placeInfo);
-          });
+// === Fetch with Timeout for Overpass ===
+async function fetchWithTimeout(url, options = {}, timeout = 10000) {
+  return Promise.race([
+    fetch(url, options),
+    new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), timeout)),
+  ]);
+}
 
-          dataLoaded = true; // mark as ready
-          result.textContent = "Locations loaded! Click again to reveal your random pick.";
-        })
-        .catch((err) => {
-          console.error("Overpass API error:", err);
-          result.textContent = "An error occurred while loading data.";
-        });
+// === Pick a Random Place ===
+async function pickRandomPlace(lat, lon, radius, storeType, retries = 2) {
+  const cacheKey = `places_${lat}_${lon}_${radius}_${storeType}`;
+  const cached = getCache(cacheKey);
+  if (cached) return cached;
 
-      return; // stop here so the random pick waits until data is loaded
+  const overpassUrl = `https://overpass-api.de/api/interpreter?data=[out:json];node["amenity"="${storeType}"](around:${radius},${lat},${lon});out;`;
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const response = await fetchWithTimeout(overpassUrl, {}, 10000);
+      const data = await response.json();
+      if (data.elements.length > 0) {
+        setCache(cacheKey, data.elements);
+        return data.elements;
+      } else {
+        return [];
+      }
+    } catch (err) {
+      if (attempt === retries) throw err;
     }
+  }
+}
 
-    // If data is already loaded, just pick a random store immediately
-    if (dataLoaded) {
-      const userStoreTypeChoice = "restaurant";
-      const options = foodPlaces[userStoreTypeChoice] || [];
+// === Utility: Check if coords changed ===
+function coordsChanged(oldCoords, newCoords) {
+  if (!oldCoords) return true;
+  const latDiff = Math.abs(oldCoords.lat - newCoords.lat);
+  const lonDiff = Math.abs(oldCoords.lon - newCoords.lon);
+  return latDiff > LOCATION_THRESHOLD || lonDiff > LOCATION_THRESHOLD;
+}
 
-      if (options.length === 0) {
-        result.textContent = "No stores found in this range.";
-        resultAddress.textContent = "";
+// === Show a Random Restaurant ===
+async function showRandomRestaurant() {
+  document.getElementById("store-result").textContent = "Loading... Please wait.";
+
+  const addressInput = document.getElementById("location").value.trim(); // ✅ changed
+  const radius = parseInt(document.getElementById("range").value) * 1000;
+  const storeType = document.getElementById("type").value; // ✅ changed
+
+  if (!addressInput) {
+    alert("Please enter your address.");
+    return;
+  }
+
+  const coords = await geocodeAddress(addressInput);
+  if (!coords) {
+    alert("Address not found. Try a different format.");
+    return;
+  }
+
+  const places = await pickRandomPlace(coords.lat, coords.lng, radius, storeType);
+  if (places.length === 0) {
+    document.getElementById("store-result").textContent = "No places found nearby.";
+    document.getElementById("store-address").textContent = "";
+    return;
+  }
+
+  const randomPlace = places[Math.floor(Math.random() * places.length)];
+  const name = randomPlace.tags.name || "Unnamed";
+  let addressText = randomPlace.tags["addr:street"] && /\d/.test(randomPlace.tags["addr:street"])
+    ? randomPlace.tags["addr:street"]
+    : await reverseGeocode(randomPlace.lat, randomPlace.lon);
+
+  document.getElementById("store-result").textContent = `🎲 ${name}`;
+  document.getElementById("store-address").textContent = addressText;
+
+  // After selecting the restaurant
+  localStorage.setItem("selectedRestaurant", JSON.stringify({
+    name,
+    address: addressText,
+    lat: randomPlace.lat,
+    lon: randomPlace.lon,
+  }));
+
+  // Also store the user's coordinates (if available)
+  const userCoords = JSON.parse(localStorage.getItem("lastCoords"));
+  if (userCoords) {
+    localStorage.setItem("userCoords", JSON.stringify(userCoords));
+  }
+
+  // Then navigate to navigation.html
+  window.location.href = "navigation.html";
+}
+
+// === DOM Loaded ===
+window.addEventListener("DOMContentLoaded", () => {
+  const useLocationBtn = document.getElementById("useLocationBtn"); // ✅ changed
+
+  if (useLocationBtn) {
+    useLocationBtn.addEventListener("click", async () => {
+      if (!navigator.geolocation) {
+        alert("Geolocation is not supported by your browser.");
         return;
       }
 
-      const randomIndex = Math.floor(Math.random() * options.length);
-      const randomStore = options[randomIndex];
+      navigator.geolocation.getCurrentPosition(async (position) => {
+        const newCoords = { lat: position.coords.latitude, lon: position.coords.longitude };
+        const lastCoords = JSON.parse(localStorage.getItem("lastCoords"));
+        const cachedAddress = localStorage.getItem("lastAddress");
 
-      result.textContent = `You got: ${randomStore.name}`;
-      resultAddress.textContent = randomStore.address.trim()
-        ? `The address is ${randomStore.address}`
-        : "Address not available.";
-    }
-  });
+        if (coordsChanged(lastCoords, newCoords)) {
+          const address = await reverseGeocode(newCoords.lat, newCoords.lon);
+          document.getElementById("location").value = address; // ✅ changed
+          localStorage.setItem("lastCoords", JSON.stringify(newCoords));
+          localStorage.setItem("lastAddress", address);
+        } else {
+          if (cachedAddress) {
+            document.getElementById("location").value = cachedAddress; // ✅ changed
+            console.log("Location unchanged; using cached address.");
+          } else {
+            console.log("Location unchanged but no cached address found; fetching again...");
+            const address = await reverseGeocode(newCoords.lat, newCoords.lon);
+            document.getElementById("location").value = address; // ✅ changed
+            localStorage.setItem("lastAddress", address);
+          }
+        }
+      }, (error) => {
+        console.error("Geolocation error:", error);
+        alert("Unable to retrieve your location.");
+      });
+    });
+  }
+});
+
+// === Pick Button Logic ===
+window.addEventListener("load", () => {
+  const pickButton = document.getElementById("pick-button");
+  pickButton.addEventListener("click", showRandomRestaurant);
 });
