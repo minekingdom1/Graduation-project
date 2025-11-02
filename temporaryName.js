@@ -150,9 +150,6 @@ async function showRandomRestaurant() {
   if (userCoords) {
     localStorage.setItem("userCoords", JSON.stringify(userCoords));
   }
-
-  // Then navigate to navigation.html
-  window.location.href = "navigation.html";
 }
 
 // === DOM Loaded ===
