@@ -370,17 +370,18 @@ p {
     }
 
     .store-card {
-      background: #fff;
-      border-radius: 15px;
-      padding: 15px;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
-      text-align: center;
-      height: 150px; /* เพื่อนเอาไปเพิ่มข้อมูลร้านได้ */
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      font-weight: 500;
-      color: #333;
+        background: #fff;
+        border-radius: 15px;
+        padding: 15px;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        font-weight: 500;
+        color: #333;
+        min-height: 150px;
+        transition: all 0.3s ease;
     }
 
     .store-card p {
