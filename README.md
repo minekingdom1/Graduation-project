@@ -1,4 +1,5 @@
-****How to run website:****
+**How to run website:**
+
 **To run the website, you need to run a private server. This simply requires python3 to be installed on the device and then you enter these commands in the terminal:**
 
 This makes the terminal run off the directory to find the files you need. Simply replace the /Users/… with the location you have stored the html, css, and js files.
