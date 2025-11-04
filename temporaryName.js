@@ -106,9 +106,9 @@ function coordsChanged(oldCoords, newCoords) {
 async function showRandomRestaurant() {
   document.getElementById("store-result").textContent = "Loading... Please wait.";
 
-  const addressInput = document.getElementById("location").value.trim(); // ✅ changed
+  const addressInput = document.getElementById("location").value.trim();
   const radius = parseInt(document.getElementById("range").value) * 1000;
-  const storeType = document.getElementById("type").value; // ✅ changed
+  const storeType = document.getElementById("type").value;
 
   if (!addressInput) {
     alert("Please enter your address.");
@@ -130,14 +130,31 @@ async function showRandomRestaurant() {
 
   const randomPlace = places[Math.floor(Math.random() * places.length)];
   const name = randomPlace.tags.name || "Unnamed";
+
+  // 📍 Address
   let addressText = randomPlace.tags["addr:street"] && /\d/.test(randomPlace.tags["addr:street"])
     ? randomPlace.tags["addr:street"]
     : await reverseGeocode(randomPlace.lat, randomPlace.lon);
 
-  document.getElementById("store-result").textContent = `🎲 ${name}`;
+  // 🕒 Extra details — default to N/A if missing
+  const hours = randomPlace.tags["opening_hours"] || "N/A";
+  const cuisine = randomPlace.tags["cuisine"] || "N/A";
+  const rating = randomPlace.tags["rating"] || "N/A";
+  const phone = randomPlace.tags["phone"] || randomPlace.tags["contact:phone"] || "N/A";
+  const website = randomPlace.tags["website"] || randomPlace.tags["contact:website"] || "N/A";
+
+  // 🖨️ Display results in HTML
+  document.getElementById("store-result").innerHTML = `
+    🎲 <strong>${name}</strong><br>
+    🍴 Cuisine: ${cuisine}<br>
+    🕒 Hours: ${hours}<br>
+    ⭐ Rating: ${rating}<br>
+    ☎️ Phone: ${phone}<br>
+    🌐 Website: ${website !== "N/A" ? `<a href="${website}" target="_blank">${website}</a>` : "N/A"}
+  `;
   document.getElementById("store-address").textContent = addressText;
 
-  // After selecting the restaurant
+  // 💾 Save restaurant info for navigation page
   localStorage.setItem("selectedRestaurant", JSON.stringify({
     name,
     address: addressText,
@@ -145,7 +162,7 @@ async function showRandomRestaurant() {
     lon: randomPlace.lon,
   }));
 
-  // Also store the user's coordinates (if available)
+  // 💾 Save user coordinates if available
   const userCoords = JSON.parse(localStorage.getItem("lastCoords"));
   if (userCoords) {
     localStorage.setItem("userCoords", JSON.stringify(userCoords));
@@ -154,7 +171,7 @@ async function showRandomRestaurant() {
 
 // === DOM Loaded ===
 window.addEventListener("DOMContentLoaded", () => {
-  const useLocationBtn = document.getElementById("useLocationBtn"); // ✅ changed
+  const useLocationBtn = document.getElementById("useLocationBtn");
 
   if (useLocationBtn) {
     useLocationBtn.addEventListener("click", async () => {
@@ -170,17 +187,17 @@ window.addEventListener("DOMContentLoaded", () => {
 
         if (coordsChanged(lastCoords, newCoords)) {
           const address = await reverseGeocode(newCoords.lat, newCoords.lon);
-          document.getElementById("location").value = address; // ✅ changed
+          document.getElementById("location").value = address;
           localStorage.setItem("lastCoords", JSON.stringify(newCoords));
           localStorage.setItem("lastAddress", address);
         } else {
           if (cachedAddress) {
-            document.getElementById("location").value = cachedAddress; // ✅ changed
+            document.getElementById("location").value = cachedAddress;
             console.log("Location unchanged; using cached address.");
           } else {
             console.log("Location unchanged but no cached address found; fetching again...");
             const address = await reverseGeocode(newCoords.lat, newCoords.lon);
-            document.getElementById("location").value = address; // ✅ changed
+            document.getElementById("location").value = address;
             localStorage.setItem("lastAddress", address);
           }
         }
