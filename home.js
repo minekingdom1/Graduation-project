@@ -162,6 +162,8 @@ async function showRandomRestaurant() {
     lon: randomPlace.lon,
   }));
 
+  localStorage.setItem("navBlink", "true");
+
   // 💾 Save user coordinates if available
   const userCoords = JSON.parse(localStorage.getItem("lastCoords"));
   if (userCoords) {
