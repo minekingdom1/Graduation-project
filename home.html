@@ -2,17 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8">
-    <title>Random Restaurant Selector</title>
-    <link
-      rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      />
+    <title>Restaurant Roulette</title>
     <link rel="stylesheet" href="RRSstyle.css">
     <script src="https://unpkg.com/leaflet@1.9.5/dist/leaflet.js"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.5/dist/leaflet.css"/>
   </head>
   <body>
-
 
     <!-- Navbar -->
     <nav class="navbar">
@@ -23,7 +18,17 @@
       <ul>
         <li><a href="home.html">Home</a></li>
         <li><a href="navigation.html">Navigation</a></li>
-         <li><a href="nearby.html">Nearby</a></li>
+        <li class="dropdown">
+            <a class="dropbtn">Nearby ▼</a>
+            <div class="dropdown-content">
+                <a href="nearby-restaurant.html">🍽️ Restaurant</a>
+                <a href="nearby-cafe.html">☕ Cafe</a>
+                <a href="nearby-fastfood.html">🍔 Fast Food</a>
+                <a href="nearby-bakery.html">🥐 Bakery</a>
+                <a href="nearby-pub.html">🍺 Pub / Bar</a>
+                <a href="nearby-icecream.html">🍦 Ice Cream</a>
+            </div>
+        </li>
       </ul>
     </nav>
 
@@ -33,15 +38,15 @@
         <h1>Feeling hungry?</h1>
         <p>Let fate choose your next meal 😋</p>
       </section>
+
       <section class="controls">
 
         <div class="input-container">
           <div class="location-container">
-            <button id="use-location">Click to use your location</button>
-            <label for="address-input">Enter your location: (Street number, Lane number, Street Name, and City):</label>
-            <input type="text" id="address-input" name="userAddress" placeholder="輸入地址（例如：台北市信義區信義路）">
+            <label for="location">Please enter your location 📍</label>
+            <input type="text" id="location" placeholder="Enter your address or coordinates">
           </div>
-          <button id="useLocationBtn">Use my location</button>
+        <button id="useLocationBtn">Use my location</button>
           <label for="range">Search Range</label>
           <select id="range">
             <option value="1">🚶 1 km </option>
@@ -60,25 +65,30 @@
             <option value="ice_cream">🍦 Ice Cream</option>
           </select>
         </div>
-            <button id="pick-button">🎲 Pick a Random Store</button>
-            <p id="store-result">Please select a range and then click the button.</p>
-            <p id="store-address"></p>
-        
-      </section>
 
-      <div id="map"></div>
-      <script
-        src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-      ></script>
+        <button id="pick-button">🎲 Pick a Restaurant!</button>
+
+        <div class="results">
+          <p id="store-result">Select options and click the button to pick a restaurant.</p>
+          <p id="store-address"></p>
+        </div>
+      </section>
     </main>
 
     <footer>
       <p>Made with ❤️ | Restaurant Roulette © 2025</p>
     </footer>
 
-    <br><br>
-
     <script src="home.js"></script>
+    <script>
+    window.addEventListener("DOMContentLoaded", () => {
+        const navLink = document.querySelector('a[href="navigation.html"]');
+        const shouldBlink = localStorage.getItem("navBlink") === "true";
+
+        if (navLink && shouldBlink) {
+        navLink.classList.add("nav-blink");
+        }
+    });
+    </script>
   </body>
 </html>
-
