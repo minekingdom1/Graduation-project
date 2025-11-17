@@ -8,6 +8,8 @@ const categories = [
   { type: "pub", sectionTitle: "🍺 Pub / Bar" },
   { type: "ice_cream", sectionTitle: "🍦 Ice Cream" },
 ];
+const pageCategory = document.body.dataset.category || null;
+
 
 // Haversine distance (in meters)
 function getDistance(lat1, lon1, lat2, lon2) {
@@ -112,8 +114,25 @@ async function fillCategoryCards(lat, lon, type, sectionElement) {
           website !== "N/A" ? `<a href="${website}" target="_blank">${website}</a>` : "N/A"
         }</p>
         <p>📏 ${distance} km away</p>
+        <button class="btn-gradient navigate-btn">Navigate</button>
       </div>
     `;
+    cards[i].querySelector(".navigate-btn").addEventListener("click", () => {
+    // Save the selected restaurant/store to localStorage
+    const storeData = {
+        name,
+        address,
+        lat: place.lat,
+        lon: place.lon,
+    };
+    localStorage.setItem("selectedRestaurant", JSON.stringify(storeData));
+
+    // Optionally, also save user location if not already stored
+    localStorage.setItem("userCoords", JSON.stringify({ lat, lon }));
+
+    // Redirect to navigation page
+    window.location.href = "navigation.html";
+    });
   }
 }
 
@@ -127,14 +146,27 @@ async function initNearby() {
   navigator.geolocation.getCurrentPosition(async (pos) => {
     const { latitude: lat, longitude: lon } = pos.coords;
 
+    // If pageCategory is set, ONLY load that category
+    if (pageCategory) {
+      const category = categories.find(c => c.type === pageCategory);
+      if (!category) return console.error("Invalid page category.");
+
+      const section = document.querySelector(".category-section");
+      await fillCategoryCards(lat, lon, category.type, section);
+      return;
+    }
+
+    // Otherwise, load ALL categories (original nearby.html)
     const sections = document.querySelectorAll(".category-section");
     for (let i = 0; i < categories.length; i++) {
       await fillCategoryCards(lat, lon, categories[i].type, sections[i]);
     }
+
   }, (err) => {
     alert("Could not get your location. Please allow location access.");
     console.error(err);
   });
 }
+
 
 window.addEventListener("DOMContentLoaded", initNearby);
