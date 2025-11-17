@@ -1,3 +1,7 @@
+<!--This html page is no longer in use. It was the original page for the nearby page but due to over query request errors and 
+being slightly off the intent, this page has been shut down. You can still visit the page, however it will not call the JS code
+for the nearby pages. This is solely to show the origins of the other pages. Σ:3 <("meow")-->
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,9 +15,19 @@
   <nav class="navbar">
     <div class="logo">🍔☕🍴 <span>Restaurant Roulette</span></div>
     <ul>
-      <li><a href="home.html">Home</a></li>
-      <li><a href="navigation.html">Navigation</a></li>
-      <li><a href="nearby.html" class="active">Nearby</a></li>
+        <li><a href="home.html">Home</a></li>
+        <li><a href="navigation.html">Navigation</a></li>
+        <li class="dropdown">
+            <a href="nearby.html" class="dropbtn">Nearby ▼</a>
+            <div class="dropdown-content">
+                <a href="nearby-restaurant.html">🍽️ Restaurant</a>
+                <a href="nearby-cafe.html">☕ Cafe</a>
+                <a href="nearby-fastfood.html">🍔 Fast Food</a>
+                <a href="nearby-bakery.html">🥐 Bakery</a>
+                <a href="nearby-pub.html">🍺 Pub / Bar</a>
+                <a href="nearby-icecream.html">🍦 Ice Cream</a>
+            </div>
+        </li>
     </ul>
   </nav>
 
@@ -81,6 +95,6 @@
 
   </main>
 
-    <script src="nearby.js"></script>
+    <!--<script src="nearby.js"></script>-->
 </body>
 </html>
