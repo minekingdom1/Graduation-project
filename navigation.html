@@ -17,7 +17,17 @@
     <ul>
       <li><a href="home.html">Home</a></li>
       <li><a href="navigation.html" class="active">Navigation</a></li>
-      <li><a href="nearby.html">Nearby</a></li>
+      <li class="dropdown">
+            <a class="dropbtn">Nearby ▼</a>
+            <div class="dropdown-content">
+                <a href="nearby-restaurant.html">🍽️ Restaurant</a>
+                <a href="nearby-cafe.html">☕ Cafe</a>
+                <a href="nearby-fastfood.html">🍔 Fast Food</a>
+                <a href="nearby-bakery.html">🥐 Bakery</a>
+                <a href="nearby-pub.html">🍺 Pub / Bar</a>
+                <a href="nearby-icecream.html">🍦 Ice Cream</a>
+            </div>
+        </li>
     </ul>
   </nav>
 
@@ -28,27 +38,34 @@
     </section>
 
     <section class="controls">
-        <!-- Map -->
+    <div class="map-directions-container">
+        <p id="directions">Directions will appear here.</p>
         <div id="map"></div>
-        <div class="map-buttons">
-            <button id="btn-zoom-marker">📍</button>
-            <button id="btn-show-route">🚶</button>
-            <button id="btn-zoom-in">🔍➕</button>
-            <button id="btn-zoom-out">🔍➖</button>
-        </div>
+    </div>
 
+    <div class="map-buttons">
+        <button id="btn-zoom-marker">📍</button>
+        <button id="btn-show-route">🚶</button>
+        <button id="btn-zoom-in">🔍➕</button>
+        <button id="btn-zoom-out">🔍➖</button>
+    </div>
     </section>
 
-    <p id="directions"></p>
-    
+
   </main>
 
   <footer>
     <p>Made with ❤️ | Restaurant Roulette © 2025</p>
   </footer>
-  
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
   <script src="navigation.js"></script>
+
+  <script>
+  localStorage.removeItem("navBlink");
+    </script>
+
 
 </body>
 </html>
