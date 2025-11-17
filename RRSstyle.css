@@ -53,6 +53,51 @@ body {
   color: #d4fff9;
 }
 
+.dropdown {
+  position: relative;
+}
+.dropdown-content {
+  display: none;
+  position: absolute;
+  right:0;
+  background: white;
+  min-width: 180px;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  z-index: 20;
+}
+.dropdown:hover .dropdown-content {
+  display: block;
+}
+.dropdown-content a {
+  display: block;
+  padding: 10px;
+  color: #333;
+}
+.dropdown-content a:hover {
+  background: #f0f0f0;
+}
+/* Blinking highlight for Navigation */
+.nav-blink {
+  animation: navBlink 2s ease-in-out infinite;
+  background-color: yellow;
+  border-radius: 5px;
+  padding: 3px 6px;
+}
+
+.nav-blink:hover {
+  color: #333 !important;
+  background-color: yellow !important;
+}
+
+@keyframes navBlink {
+  0% { background-color: yellow; }
+  50% { background-color: orange; }
+  100% { background-color: yellow; }
+}
+
+
+
 /* ===== Hero Section ===== */
 .hero {
   text-align: center;
@@ -143,9 +188,8 @@ input:focus, select:focus {
 
 /* ===== Map ===== */
 #map {
-  height: 400px;
-  width: 90%;
-  max-width: 800px;
+    flex: 2 1 600px;
+  height: 500px;
   margin: 20px auto 40px;
   border-radius: 20px;
   box-shadow: 0 6px 20px rgba(0,0,0,0.08);
@@ -349,6 +393,27 @@ p {
   box-shadow: 0 5px 12px rgba(0,0,0,0.3);
 }
 
+.map-directions-container {
+  display: flex;
+  align-items: flex-start; /* Align top edges */
+  justify-content: center;
+  gap: 20px; /* Space between directions and map */
+  flex-wrap: wrap; /* Ensures it stacks nicely on smaller screens */
+}
+
+#directions {
+  flex: 1 1 250px;
+  max-width: 300px;
+  text-align: left;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #444;
+  background: #f9fefe;
+  padding: 15px 20px;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+
 /* Nearby Page Specific CSS */
     .category-section {
       max-width: 1000px;
@@ -388,10 +453,27 @@ p {
       margin: 5px 0;
     }
 
+    .btn-gradient {
+        background: linear-gradient(90deg, hsl(183, 58%, 61%), #72c5c9);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 6px 14px;
+        font-size: 0.95rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: 0.25s ease;
+        margin-bottom: 10px;
+    }
+
+    .btn-gradient:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(63,193,201,0.3);
+    }
+
     /* Responsive */
     @media (max-width: 768px) {
       .grid-container {
         grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
       }
     }
-
