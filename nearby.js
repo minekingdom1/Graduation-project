@@ -142,6 +142,37 @@ async function initNearby() {
     alert("Geolocation not supported.");
     return;
   }
+  // === Permissions API check (no prompt if already granted) ===
+    if (navigator.permissions) {
+    try {
+        const status = await navigator.permissions.query({ name: "geolocation" });
+
+        if (status.state === "granted") {
+        navigator.geolocation.getCurrentPosition(async (pos) => {
+            const { latitude: lat, longitude: lon } = pos.coords;
+
+            // === Existing logic reused ===
+            if (pageCategory) {
+            const category = categories.find(c => c.type === pageCategory);
+            if (!category) return console.error("Invalid page category.");
+
+            const section = document.querySelector(".category-section");
+            await fillCategoryCards(lat, lon, category.type, section);
+            return;
+            }
+
+            const sections = document.querySelectorAll(".category-section");
+            for (let i = 0; i < categories.length; i++) {
+            await fillCategoryCards(lat, lon, categories[i].type, sections[i]);
+            }
+        });
+
+        return; // ← IMPORTANT: prevents normal geolocation prompt
+        }
+    } catch (err) {
+        console.warn("Permissions API error:", err);
+    }
+    }
 
   navigator.geolocation.getCurrentPosition(async (pos) => {
     const { latitude: lat, longitude: lon } = pos.coords;
@@ -162,11 +193,40 @@ async function initNearby() {
       await fillCategoryCards(lat, lon, categories[i].type, sections[i]);
     }
 
-  }, (err) => {
-    alert("Could not get your location. Please allow location access.");
-    console.error(err);
+  }, async (err) => {
+  console.error(err);
+  alert("Could not get your location. Attempting IP-based location…");
+  // === IP-based fallback (works even if permission denied) ===
+    try {
+    const res = await fetch("https://ipapi.co/json/");
+    const ip = await res.json();
+
+    if (ip.latitude && ip.longitude) {
+        const lat = ip.latitude;
+        const lon = ip.longitude;
+
+        console.log("Using IP-based fallback:", lat, lon);
+
+        // === Existing logic reused ===
+        if (pageCategory) {
+        const category = categories.find(c => c.type === pageCategory);
+        const section = document.querySelector(".category-section");
+        await fillCategoryCards(lat, lon, category.type, section);
+        return;
+        }
+
+        const sections = document.querySelectorAll(".category-section");
+        for (let i = 0; i < categories.length; i++) {
+        await fillCategoryCards(lat, lon, categories[i].type, sections[i]);
+        }
+
+        return; // ← done
+    }
+    } catch (e) {
+    console.warn("IP geolocation failed:", e);
+    }
+
   });
 }
-
 
 window.addEventListener("DOMContentLoaded", initNearby);
