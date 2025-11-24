@@ -162,7 +162,14 @@ async function showRandomRestaurant() {
     lon: randomPlace.lon,
   }));
 
+  // 💾 Save navBlink
   localStorage.setItem("navBlink", "true");
+
+  // ⚡ Add blinking class immediately
+  const navLink = document.querySelector('a[href="navigation.html"]'); // your navbar link
+  if (navLink) {
+    navLink.classList.add("nav-blink");
+  }
 
   // 💾 Save user coordinates if available
   const userCoords = JSON.parse(localStorage.getItem("lastCoords"));
@@ -171,8 +178,106 @@ async function showRandomRestaurant() {
   }
 }
 
+// === Search by Name ===
+async function searchRestaurantByName() {
+  const rawQuery = document.getElementById("search").value.trim();
+  const locationInput = document.getElementById("location").value.trim();
+  if (!rawQuery) {
+      alert("Please enter a restaurant name to search.");
+      return;
+  }
+  if (!locationInput) {
+      alert("Please enter your location first.");
+      return;
+  }
+
+  // Normalize query: remove spaces and punctuation
+  const query = rawQuery.replace(/[\s\p{P}]/gu, "");
+
+  const coords = await geocodeAddress(locationInput);
+  if (!coords) {
+      alert("Could not determine coordinates from your location.");
+      return;
+  }
+
+  const radius = 4000; // fixed 4 km radius
+  const overpassUrl = `https://overpass-api.de/api/interpreter?data=[out:json];node(around:${radius},${coords.lat},${coords.lng})["name"];out;`;
+
+  let places = [];
+  try {
+      const response = await fetchWithTimeout(overpassUrl, {}, 10000);
+      const data = await response.json();
+      places = data.elements.filter(el => {
+          if (!el.tags || !el.tags.name) return false;
+          const normalizedName = el.tags.name.replace(/[\s\p{P}]/gu, "");
+          return normalizedName.includes(query);
+      });
+  } catch (err) {
+      console.error("Search error:", err);
+      alert("Error fetching search results. Try again.");
+      return;
+  }
+
+  if (!places.length) {
+      document.getElementById("store-result").textContent = `No results found for "${rawQuery}".`;
+      document.getElementById("store-address").textContent = "";
+      return;
+  }
+
+  const place = places[0]; // show first match
+  const name = place.tags.name || "Unnamed";
+
+  const addressText = place.tags["addr:street"] && /\d/.test(place.tags["addr:street"])
+      ? place.tags["addr:street"]
+      : await reverseGeocode(place.lat, place.lon);
+
+  const hours = place.tags["opening_hours"] || "N/A";
+  const cuisine = place.tags["cuisine"] || "N/A";
+  const rating = place.tags["rating"] || "N/A";
+  const phone = place.tags["phone"] || place.tags["contact:phone"] || "N/A";
+  const website = place.tags["website"] || place.tags["contact:website"] || "N/A";
+
+  document.getElementById("store-result").innerHTML = `
+      🔍 <strong>${name}</strong><br>
+      🍴 Cuisine: ${cuisine}<br>
+      🕒 Hours: ${hours}<br>
+      ⭐ Rating: ${rating}<br>
+      ☎️ Phone: ${phone}<br>
+      🌐 Website: ${website !== "N/A" ? `<a href="${website}" target="_blank">${website}</a>` : "N/A"}
+  `;
+  document.getElementById("store-address").textContent = addressText;
+
+  // Save for navigation page
+  localStorage.setItem("selectedRestaurant", JSON.stringify({
+      name,
+      address: addressText,
+      lat: place.lat,
+      lon: place.lon,
+  }));
+
+  // 💾 Save navBlink
+  localStorage.setItem("navBlink", "true");
+
+  // ⚡ Add blinking class immediately
+  const navLink = document.querySelector('a[href="navigation.html"]'); // your navbar link
+  if (navLink) {
+    navLink.classList.add("nav-blink");
+  }
+
+  // Scroll to results smoothly
+  const resultSection = document.querySelector(".results");
+  resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 // === DOM Loaded ===
 window.addEventListener("DOMContentLoaded", () => {
+  const searchInput = document.getElementById("search");
+  searchInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") {
+          searchRestaurantByName();
+      }
+  });
+  
   const useLocationBtn = document.getElementById("useLocationBtn");
 
   if (useLocationBtn) {
@@ -180,6 +285,31 @@ window.addEventListener("DOMContentLoaded", () => {
       if (!navigator.geolocation) {
         alert("Geolocation is not supported by your browser.");
         return;
+      }
+
+      // === Try Permissions API first (won't prompt user) ===
+      if (navigator.permissions) {
+        try {
+          const status = await navigator.permissions.query({ name: "geolocation" });
+
+          if (status.state === "granted") {
+            navigator.geolocation.getCurrentPosition(async (position) => {
+              const newCoords = {
+                lat: position.coords.latitude,
+                lon: position.coords.longitude,
+              };
+
+              const address = await reverseGeocode(newCoords.lat, newCoords.lon);
+              document.getElementById("location").value = address;
+
+              localStorage.setItem("lastCoords", JSON.stringify(newCoords));
+              localStorage.setItem("lastAddress", address);
+            });
+            return; // ⬅️ DONE. Do not run the normal prompt.
+          }
+        } catch (err) {
+          console.warn("Permissions API error:", err);
+        }
       }
 
       navigator.geolocation.getCurrentPosition(async (position) => {
@@ -207,6 +337,25 @@ window.addEventListener("DOMContentLoaded", () => {
         console.error("Geolocation error:", error);
         alert("Unable to retrieve your location.");
       });
+      // === IP-based fallback (no permission required) ===
+      try {
+        const ipRes = await fetch("https://ipapi.co/json/");
+        const ipData = await ipRes.json();
+
+        if (ipData.latitude && ipData.longitude) {
+          const address = await reverseGeocode(ipData.latitude, ipData.longitude);
+          document.getElementById("location").value = address;
+          console.log("Using IP-based location fallback.");
+
+          localStorage.setItem("lastCoords", JSON.stringify({
+            lat: ipData.latitude,
+            lon: ipData.longitude
+          }));
+          localStorage.setItem("lastAddress", address);
+        }
+      } catch (e) {
+        console.warn("IP geolocation failed:", e);
+      }
     });
   }
 });
@@ -216,3 +365,4 @@ window.addEventListener("load", () => {
   const pickButton = document.getElementById("pick-button");
   pickButton.addEventListener("click", showRandomRestaurant);
 });
+
