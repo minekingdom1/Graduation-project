@@ -16,7 +16,17 @@ function getCache(key) {
 }
 
 function setCache(key, data) {
-  localStorage.setItem(key, JSON.stringify({ data, timestamp: Date.now() }));
+  try {
+    localStorage.setItem(key, JSON.stringify({ data, timestamp: Date.now() }));
+  } catch (e) {
+    if (e.name === "QuotaExceededError") {
+      console.warn("Storage full — clearing old cache...");
+      localStorage.clear();
+      localStorage.setItem(key, JSON.stringify({ data, timestamp: Date.now() }));
+    } else {
+      console.error("Cache write failed:", e);
+    }
+  }
 }
 
 // === Geocoding (Address → Coordinates) ===
@@ -94,6 +104,16 @@ async function pickRandomPlace(lat, lon, radius, storeType, retries = 2) {
   }
 }
 
+// === Helper: Hide lines where value missing ===
+function printField(label, value) {
+  if (!value) return "";
+  return `${label}: ${value}<br>`;
+}
+
+function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 // === Utility: Check if coords changed ===
 function coordsChanged(oldCoords, newCoords) {
   if (!oldCoords) return true;
@@ -104,7 +124,7 @@ function coordsChanged(oldCoords, newCoords) {
 
 // === Show a Random Restaurant ===
 async function showRandomRestaurant() {
-  document.getElementById("store-result").textContent = "Loading... Please wait.";
+  document.getElementById("store-result").innerHTML =`<span class="inline-spinner"></span> Loading... Please wait.`;
 
   const addressInput = document.getElementById("location").value.trim();
   const radius = parseInt(document.getElementById("range").value) * 1000;
@@ -136,25 +156,25 @@ async function showRandomRestaurant() {
     ? randomPlace.tags["addr:street"]
     : await reverseGeocode(randomPlace.lat, randomPlace.lon);
 
-  // 🕒 Extra details — default to N/A if missing
-  const hours = randomPlace.tags["opening_hours"] || "N/A";
-  const cuisine = randomPlace.tags["cuisine"] || "N/A";
-  const rating = randomPlace.tags["rating"] || "N/A";
-  const phone = randomPlace.tags["phone"] || randomPlace.tags["contact:phone"] || "N/A";
-  const website = randomPlace.tags["website"] || randomPlace.tags["contact:website"] || "N/A";
+  // 🕒 Extra details — completely hidden if missing
+  const hours = randomPlace.tags["opening_hours"] || "";
+  const cuisine = randomPlace.tags["cuisine"] || "";
+  const rating = randomPlace.tags["rating"] || "";
+  const phone = randomPlace.tags["phone"] || randomPlace.tags["contact:phone"] || "";
+  const website = randomPlace.tags["website"] || randomPlace.tags["contact:website"] || "";
 
-  // 🖨️ Display results in HTML
+  // 🖨️ Display
   document.getElementById("store-result").innerHTML = `
     🎲 <strong>${name}</strong><br>
-    🍴 Cuisine: ${cuisine}<br>
-    🕒 Hours: ${hours}<br>
-    ⭐ Rating: ${rating}<br>
-    ☎️ Phone: ${phone}<br>
-    🌐 Website: ${website !== "N/A" ? `<a href="${website}" target="_blank">${website}</a>` : "N/A"}
+    ${printField("🍴 Cuisine", cuisine)}
+    ${printField("🕒 Hours", hours)}
+    ${printField("⭐ Rating", rating)}
+    ${printField("☎️ Phone", phone)}
+    ${printField("🌐 Website", website ? `<a href="${website}" target="_blank">${website}</a>` : "")}
   `;
   document.getElementById("store-address").textContent = addressText;
 
-  // 💾 Save restaurant info for navigation page
+  // 💾 Save restaurant info
   localStorage.setItem("selectedRestaurant", JSON.stringify({
     name,
     address: addressText,
@@ -162,120 +182,128 @@ async function showRandomRestaurant() {
     lon: randomPlace.lon,
   }));
 
-  // 💾 Save navBlink
+  // 💾 navBlink
   localStorage.setItem("navBlink", "true");
 
-  // ⚡ Add blinking class immediately
-  const navLink = document.querySelector('a[href="navigation.html"]'); // your navbar link
-  if (navLink) {
-    navLink.classList.add("nav-blink");
-  }
+  const navLink = document.querySelector('a[href="navigation.html"]');
+  if (navLink) navLink.classList.add("nav-blink");
 
-  // 💾 Save user coordinates if available
   const userCoords = JSON.parse(localStorage.getItem("lastCoords"));
-  if (userCoords) {
-    localStorage.setItem("userCoords", JSON.stringify(userCoords));
-  }
+  if (userCoords) localStorage.setItem("userCoords", JSON.stringify(userCoords));
 }
 
 // === Search by Name ===
 async function searchRestaurantByName() {
-  const rawQuery = document.getElementById("search").value.trim();
-  const locationInput = document.getElementById("location").value.trim();
-  if (!rawQuery) {
-      alert("Please enter a restaurant name to search.");
-      return;
-  }
-  if (!locationInput) {
-      alert("Please enter your location first.");
-      return;
-  }
+    const rawQuery = document.getElementById("search").value.trim();
+    const locationInput = document.getElementById("location").value.trim();
+    if (!rawQuery) {
+        alert("Please enter a restaurant name to search.");
+        return;
+    }
+    if (!locationInput) {
+        alert("Please enter your location first.");
+        return;
+    }
 
-  // Normalize query: remove spaces and punctuation
-  const query = rawQuery.replace(/[\s\p{P}]/gu, "");
+    const coords = await geocodeAddress(locationInput);
+    if (!coords) {
+        alert("Could not determine coordinates from your location.");
+        return;
+    }
 
-  const coords = await geocodeAddress(locationInput);
-  if (!coords) {
-      alert("Could not determine coordinates from your location.");
-      return;
-  }
+    const radius = 4000; // 4 km radius
+    const amenityTypes = ["restaurant","cafe","fast_food","bakery","pub","ice_cream"];
+    const queryNormalized = rawQuery.replace(/[\s\p{P}]/gu, "").toLowerCase();
 
-  const radius = 4000; // fixed 4 km radius
-  const overpassUrl = `https://overpass-api.de/api/interpreter?data=[out:json];node(around:${radius},${coords.lat},${coords.lng})["name"];out;`;
+    let places = [];
 
-  let places = [];
-  try {
-      const response = await fetchWithTimeout(overpassUrl, {}, 10000);
-      const data = await response.json();
-      places = data.elements.filter(el => {
-          if (!el.tags || !el.tags.name) return false;
-          const normalizedName = el.tags.name.replace(/[\s\p{P}]/gu, "");
-          return normalizedName.includes(query);
-      });
-  } catch (err) {
-      console.error("Search error:", err);
-      alert("Error fetching search results. Try again.");
-      return;
-  }
+    document.getElementById("store-result").innerHTML =`<span class="inline-spinner"></span> Loading... Please wait.`;
 
-  if (!places.length) {
-      document.getElementById("store-result").textContent = `No results found for "${rawQuery}".`;
-      document.getElementById("store-address").textContent = "";
-      return;
-  }
+    // fetch all amenity types and filter
+    for (const type of amenityTypes) {
 
-  const place = places[0]; // show first match
-  const name = place.tags.name || "Unnamed";
+      // Send a single request for this type
+      const overpassUrl = `https://overpass-api.de/api/interpreter?data=[out:json];node["amenity"="${type}"](around:${radius},${coords.lat},${coords.lng});out;`;
 
-  const addressText = place.tags["addr:street"] && /\d/.test(place.tags["addr:street"])
-      ? place.tags["addr:street"]
-      : await reverseGeocode(place.lat, place.lon);
+      try {
+          const response = await fetchWithTimeout(overpassUrl, {}, 10000);
+          const data = await response.json();
 
-  const hours = place.tags["opening_hours"] || "N/A";
-  const cuisine = place.tags["cuisine"] || "N/A";
-  const rating = place.tags["rating"] || "N/A";
-  const phone = place.tags["phone"] || place.tags["contact:phone"] || "N/A";
-  const website = place.tags["website"] || place.tags["contact:website"] || "N/A";
+          const filtered = data.elements.filter(el => {
+              if (!el.tags || !el.tags.name) return false;
+              const nameNormalized = el.tags.name.replace(/[\s\p{P}]/gu, "").toLowerCase();
+              return nameNormalized.includes(queryNormalized);
+          });
 
-  document.getElementById("store-result").innerHTML = `
-      🔍 <strong>${name}</strong><br>
-      🍴 Cuisine: ${cuisine}<br>
-      🕒 Hours: ${hours}<br>
-      ⭐ Rating: ${rating}<br>
-      ☎️ Phone: ${phone}<br>
-      🌐 Website: ${website !== "N/A" ? `<a href="${website}" target="_blank">${website}</a>` : "N/A"}
-  `;
-  document.getElementById("store-address").textContent = addressText;
+          // Add matches
+          places = places.concat(filtered);
 
-  // Save for navigation page
-  localStorage.setItem("selectedRestaurant", JSON.stringify({
-      name,
-      address: addressText,
-      lat: place.lat,
-      lon: place.lon,
-  }));
+          // ⭐ BREAK EARLY if a match was found
+          if (places.length > 0) {
+              break;
+          }
 
-  // 💾 Save navBlink
-  localStorage.setItem("navBlink", "true");
+      } catch (err) {
+          console.error("Search error:", err);
+          await sleep(1000);
+          // If request fails, continue to next type
+      }
+    }
 
-  // ⚡ Add blinking class immediately
-  const navLink = document.querySelector('a[href="navigation.html"]'); // your navbar link
-  if (navLink) {
-    navLink.classList.add("nav-blink");
-  }
 
-  // Scroll to results smoothly
-  const resultSection = document.querySelector(".results");
-  resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!places.length) {
+        document.getElementById("store-result").textContent = `No results found for "${rawQuery}".`;
+        document.getElementById("store-address").textContent = "";
+        return;
+    }
+
+    // pick first match
+    const place = places[0];
+    const name = place.tags.name || "Unnamed";
+
+    const addressText = place.tags["addr:street"] && /\d/.test(place.tags["addr:street"])
+        ? place.tags["addr:street"]
+        : await reverseGeocode(place.lat, place.lon);
+
+    const hours = place.tags["opening_hours"] || "";
+    const cuisine = place.tags["cuisine"] || "";
+    const rating = place.tags["rating"] || "";
+    const phone = place.tags["phone"] || place.tags["contact:phone"] || "";
+    const website = place.tags["website"] || place.tags["contact:website"] || "";
+
+    document.getElementById("store-result").innerHTML = `
+        <strong>${name}</strong><br>
+        ${printField("🍴 Cuisine", cuisine)}
+        ${printField("🕒 Hours", hours)}
+        ${printField("⭐ Rating", rating)}
+        ${printField("☎️ Phone", phone)}
+        ${printField("🌐 Website", website ? `<a href="${website}" target="_blank">${website}</a>` : "")}
+    `;
+    document.getElementById("store-address").textContent = addressText;
+
+    localStorage.setItem("selectedRestaurant", JSON.stringify({
+        name,
+        address: addressText,
+        lat: place.lat,
+        lon: place.lon,
+    }));
+
+    localStorage.setItem("navBlink", "true");
+    const navLink = document.querySelector('a[href="navigation.html"]');
+    if (navLink) navLink.classList.add("nav-blink");
+
+    document.querySelector(".results").scrollIntoView({ behavior: "smooth", block: "start" });
 }
+
 
 // === DOM Loaded ===
 window.addEventListener("DOMContentLoaded", () => {
   const searchInput = document.getElementById("search");
-  searchInput.addEventListener("keypress", (e) => {
-      if (e.key === "Enter") {
-          searchRestaurantByName();
-      }
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+        e.preventDefault();   // 🔥 stops the auto-submit cascade
+        searchRestaurantByName();
+    }
   });
   
   const useLocationBtn = document.getElementById("useLocationBtn");
@@ -287,7 +315,7 @@ window.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      // === Try Permissions API first (won't prompt user) ===
+      // Permissions API
       if (navigator.permissions) {
         try {
           const status = await navigator.permissions.query({ name: "geolocation" });
@@ -305,7 +333,7 @@ window.addEventListener("DOMContentLoaded", () => {
               localStorage.setItem("lastCoords", JSON.stringify(newCoords));
               localStorage.setItem("lastAddress", address);
             });
-            return; // ⬅️ DONE. Do not run the normal prompt.
+            return;
           }
         } catch (err) {
           console.warn("Permissions API error:", err);
@@ -337,7 +365,8 @@ window.addEventListener("DOMContentLoaded", () => {
         console.error("Geolocation error:", error);
         alert("Unable to retrieve your location.");
       });
-      // === IP-based fallback (no permission required) ===
+
+      // IP fallback
       try {
         const ipRes = await fetch("https://ipapi.co/json/");
         const ipData = await ipRes.json();
@@ -345,7 +374,6 @@ window.addEventListener("DOMContentLoaded", () => {
         if (ipData.latitude && ipData.longitude) {
           const address = await reverseGeocode(ipData.latitude, ipData.longitude);
           document.getElementById("location").value = address;
-          console.log("Using IP-based location fallback.");
 
           localStorage.setItem("lastCoords", JSON.stringify({
             lat: ipData.latitude,
@@ -365,4 +393,3 @@ window.addEventListener("load", () => {
   const pickButton = document.getElementById("pick-button");
   pickButton.addEventListener("click", showRandomRestaurant);
 });
-
