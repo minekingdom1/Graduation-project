@@ -10,6 +10,9 @@ const userEmoji = {
     car: "🚗",
 };
 
+const ROUTE_END_THRESHOLD = 10; // meters
+
+
 /* --- Haversine --- */
 function haversine(lat1, lon1, lat2, lon2) {
     const R = 6371e3;
@@ -239,8 +242,42 @@ function getRouteKey(user, restaurant){
     return `route_${user.lat}_${user.lon}_${restaurant.lat}_${restaurant.lon}`;
 }
 
+function createWarningMarker(lat, lon) {
+    return L.marker([lat, lon], {
+        icon: L.divIcon({
+            html: `
+              <div style="
+                background:#ffcc00;
+                color:#000;
+                border-radius:50%;
+                width:26px;
+                height:26px;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                font-weight:bold;
+                box-shadow:0 2px 6px rgba(0,0,0,0.3);
+              ">!</div>
+            `,
+            className: "",
+            iconSize: [26, 26],
+            iconAnchor: [13, 13],
+        })
+    }).bindTooltip(
+        "⚠️ This is the nearest path we could calculate.<br>Please continue manually from here.",
+        { direction: "top", offset: [0, -10], opacity: 0.95 }
+    );
+}
+
+function routeEndsFarFromRestaurant(routeCoords, restaurant) {
+    if (!routeCoords || routeCoords.length === 0) return false;
+    const last = routeCoords[routeCoords.length - 1];
+    return haversine(last[0], last[1], restaurant.lat, restaurant.lon) > ROUTE_END_THRESHOLD;
+}
+
 /* --- Main --- */
 window.addEventListener("DOMContentLoaded", async ()=>{
+    let warningMarker;
     const restaurantData = localStorage.getItem("selectedRestaurant");
     const userData = localStorage.getItem("userCoords");
     if(!restaurantData||!userData) return alert("Missing location data.");
@@ -316,6 +353,19 @@ window.addEventListener("DOMContentLoaded", async ()=>{
         routeLine = L.polyline(routeCoords,{color:"blue",weight:4}).addTo(map);
         map.fitBounds(routeCoords,{padding:[50,50]});
         document.getElementById("directions").innerHTML=directions.join("<br>");
+
+        // Remove old warning marker if present
+        if (warningMarker) {
+            map.removeLayer(warningMarker);
+            warningMarker = null;
+        }
+
+        // Check if route ends too far from restaurant
+        if (routeEndsFarFromRestaurant(routeCoords, restaurant)) {
+            const last = routeCoords[routeCoords.length - 1];
+            warningMarker = createWarningMarker(last[0], last[1]);
+            warningMarker.addTo(map);
+        }
 
         const totalDist = computeTotalDistance(routeCoords);
         const totalTime = computeEstimatedTime(totalDist, transportMode);
