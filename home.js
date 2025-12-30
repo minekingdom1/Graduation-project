@@ -192,6 +192,20 @@ async function showRandomRestaurant() {
   if (userCoords) localStorage.setItem("userCoords", JSON.stringify(userCoords));
 }
 
+async function fetchWithRetry(url, options = {}, retries = 3, delay = 1000) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await fetchWithTimeout(url, options, 10000);
+    } catch (err) {
+      if (attempt === retries) throw err;
+
+      console.warn(`Request failed (attempt ${attempt + 1}/${retries + 1}), retrying...`);
+      await sleep(delay);
+    }
+  }
+}
+
+
 // === Search by Name ===
 async function searchRestaurantByName() {
     const rawQuery = document.getElementById("search").value.trim();
@@ -226,7 +240,7 @@ async function searchRestaurantByName() {
       const overpassUrl = `https://overpass-api.de/api/interpreter?data=[out:json];node["amenity"="${type}"](around:${radius},${coords.lat},${coords.lng});out;`;
 
       try {
-          const response = await fetchWithTimeout(overpassUrl, {}, 10000);
+          const response = await fetchWithRetry(overpassUrl, {}, 3, 1200);
           const data = await response.json();
 
           const filtered = data.elements.filter(el => {
